@@ -12,9 +12,45 @@ const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15MB
 const MAX_REDIRECTS = 3;
 const FETCH_TIMEOUT_MS = 15_000;
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = Number(process.env.RATE_LIMIT_MAX) || 60;
 
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
 app.use(cors({ origin: CORS_ORIGIN }));
 app.use(express.json({ limit: "2mb" }));
+
+// Rate limiter gọn nhẹ trong RAM (bỏ qua /health)
+const rateBuckets = new Map();
+app.use((req, res, next) => {
+  if (req.path === "/health") return next();
+  const key = req.ip || "unknown";
+  const now = Date.now();
+  let bucket = rateBuckets.get(key);
+
+  if (!bucket || now - bucket.start > RATE_LIMIT_WINDOW_MS) {
+    bucket = { start: now, count: 0 };
+    rateBuckets.set(key, bucket);
+  }
+
+  bucket.count += 1;
+  if (bucket.count > RATE_LIMIT_MAX) {
+    const retryAfterSec = Math.ceil((bucket.start + RATE_LIMIT_WINDOW_MS - now) / 1000);
+    res.setHeader("Retry-After", String(Math.max(1, retryAfterSec)));
+    return res.status(429).json({ error: "Quá nhiều yêu cầu, vui lòng thử lại sau." });
+  }
+  next();
+});
+
+// Dọn bộ nhớ rate limiter định kỳ để tránh rò rỉ RAM
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of rateBuckets.entries()) {
+    if (now - bucket.start > RATE_LIMIT_WINDOW_MS) {
+      rateBuckets.delete(key);
+    }
+  }
+}, RATE_LIMIT_WINDOW_MS).unref();
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -307,6 +343,15 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () =>
+const server = app.listen(PORT, () =>
   console.log(`DesignSanitize Backend running on port ${PORT}`)
 );
+
+function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
