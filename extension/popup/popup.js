@@ -2,15 +2,39 @@ const { cleanSvgLocally, formatBytes } = window.DesignSanitizeUtils;
 const ENABLE_BACKEND = Boolean(window.DS_CONFIG?.ENABLE_BACKEND && window.DS_CONFIG?.API_URL);
 const API_URL = ENABLE_BACKEND ? window.DS_CONFIG.API_URL.replace(/\/+$/, "") : "";
 
+function t(key, substitutions, fallback = "") {
+  const msg = chrome.i18n.getMessage(key, substitutions);
+  return msg || fallback || key;
+}
+
+function applyI18n() {
+  document.documentElement.lang = chrome.i18n.getUILanguage().startsWith("vi") ? "vi" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const val = chrome.i18n.getMessage(el.dataset.i18n);
+    if (val) el.textContent = val;
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const val = chrome.i18n.getMessage(el.dataset.i18nPlaceholder);
+    if (val) el.setAttribute("placeholder", val);
+  });
+}
+
+applyI18n();
+
 const projectEl = document.getElementById("project");
 const modeFieldEl = document.getElementById("modeField");
 const localFeatureGridEl = document.getElementById("localFeatureGrid");
+const settingsQualityEl = document.getElementById("settingsQuality");
+const settingsQualityValEl = document.getElementById("settingsQualityVal");
 const statusEl = document.getElementById("status");
 
 const svgDropCardEl = document.getElementById("svgDropCard");
 const svgInputEl = document.getElementById("svgInput");
 const svgOutputEl = document.getElementById("svgOutput");
 const svgFileInputEl = document.getElementById("svgFileInput");
+const svgBatchBarEl = document.getElementById("svgBatchBar");
+const svgBatchHintTextEl = document.getElementById("svgBatchHintText");
+const cleanSvgBtnTextEl = document.getElementById("cleanSvgBtnText");
 const clearSvgBtn = document.getElementById("clearSvgBtn");
 const svgSavedBadgeEl = document.getElementById("svgSavedBadge");
 const svgSizeTextEl = document.getElementById("svgSizeText");
@@ -21,19 +45,25 @@ const copySvgBtn = document.getElementById("copySvgBtn");
 const downloadSvgBtn = document.getElementById("downloadSvgBtn");
 
 const imageDropzoneEl = document.getElementById("imageDropzone");
-const imagePreviewEl = document.getElementById("imagePreview");
 const imageFileInputEl = document.getElementById("imageFileInput");
-const selectedImageNameEl = document.getElementById("selectedImageName");
-const selectedImageMetaEl = document.getElementById("selectedImageMeta");
+const imageQueueWrapEl = document.getElementById("imageQueueWrap");
+const queueTitleTextEl = document.getElementById("queueTitleText");
+const imageQueueListEl = document.getElementById("imageQueueList");
+const uploadQualityFieldEl = document.getElementById("uploadQualityField");
+const uploadQualityEl = document.getElementById("uploadQuality");
+const uploadQualityValEl = document.getElementById("uploadQualityVal");
 const processImageBtn = document.getElementById("processImageBtn");
+const processImageBtnTextEl = document.getElementById("processImageBtnText");
 const uploadStatsEl = document.getElementById("uploadStats");
 const uploadSizeTextEl = document.getElementById("uploadSizeText");
 const uploadEngineTextEl = document.getElementById("uploadEngineText");
 
 let currentMode = "local";
 let currentFormat = "png";
-let selectedImageFile = null;
-let previewObjectUrl = null;
+let currentQuality = 88;
+let currentMaxWidth = 0;
+let imageQueue = []; // { id, file, thumbUrl, status, statusText, isError }
+let svgBatchFiles = [];
 let statusTimer = null;
 
 function setStatus(message, type = "success", duration = 3000) {
@@ -43,10 +73,8 @@ function setStatus(message, type = "success", duration = 3000) {
     statusEl.className = "status";
     return;
   }
-
   const cls = type === "success" ? "is-success" : type;
   statusEl.className = `status ${cls}`;
-
   if (duration > 0) {
     statusTimer = setTimeout(() => {
       statusEl.textContent = "";
@@ -59,100 +87,118 @@ function getCleanProject() {
   return (projectEl.value.trim() || "default-project").replace(/[^a-zA-Z0-9-_]/g, "-") || "default-project";
 }
 
-function buildDownloadPath(ext) {
+function buildDownloadPath(ext, baseName = "") {
   const project = getCleanProject();
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  return `DesignSanitize/${project}/${project}-${timestamp}.${ext}`;
+  const suffix = Math.random().toString(36).slice(2, 6);
+  const safeBase = baseName
+    ? baseName.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9-_]/g, "-").slice(0, 36)
+    : project;
+  return `DesignSanitize/${project}/${safeBase || project}-${timestamp}-${suffix}.${ext}`;
 }
 
 function applyModeUI(mode) {
   currentMode = ENABLE_BACKEND && mode === "backend" ? "backend" : "local";
-
   modeFieldEl.classList.toggle("hidden", !ENABLE_BACKEND);
   localFeatureGridEl.classList.toggle("hidden", ENABLE_BACKEND);
-
   document.querySelectorAll(".mode-card").forEach((card) => {
     card.classList.toggle("active", card.dataset.mode === currentMode);
   });
 }
 
-function applyFormatUI(format) {
-  currentFormat = format === "jpg" ? "jpg" : "png";
-  document.querySelectorAll(".format-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.format === currentFormat);
+function applyQualityUI(val) {
+  currentQuality = Math.min(100, Math.max(60, Number(val) || 88));
+  settingsQualityEl.value = String(currentQuality);
+  uploadQualityEl.value = String(currentQuality);
+  settingsQualityValEl.textContent = `${currentQuality}%`;
+  uploadQualityValEl.textContent = `${currentQuality}%`;
+}
+
+function applyMaxWidthUI(val) {
+  currentMaxWidth = Number(val) || 0;
+  document.querySelectorAll("[data-resize-group] .chip-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.width) === currentMaxWidth);
   });
 }
 
-function syncSvgClearButton() {
-  clearSvgBtn.classList.toggle("hidden", !svgInputEl.value.trim());
-}
-
-function resetSvgOutput() {
-  svgOutputEl.value = "";
-  copySvgBtn.disabled = true;
-  downloadSvgBtn.disabled = true;
-  svgSavedBadgeEl.classList.add("hidden");
-  svgEngineTextEl.classList.add("hidden");
-  svgSizeTextEl.textContent = "Chưa xử lý";
-  svgPreviewImgEl.src = "";
-  svgPreviewImgEl.classList.add("hidden");
-  svgPreviewEmptyEl.classList.remove("hidden");
+function applyFormatUI(format) {
+  currentFormat = format === "jpg" || format === "webp" ? format : "png";
+  document.querySelectorAll(".format-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.format === currentFormat);
+  });
+  uploadQualityFieldEl.classList.toggle("hidden", currentFormat === "png");
 }
 
 function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Không đọc được dữ liệu file"));
+    reader.onerror = () => reject(new Error("Could not read file data"));
     reader.readAsDataURL(blob);
   });
 }
 
-async function convertFileLocally(file, format) {
+function computeTargetDimensions(srcWidth, srcHeight, maxWidth) {
+  const targetMax = Number(maxWidth) || 0;
+  if (targetMax <= 0 || srcWidth <= targetMax) {
+    return { width: srcWidth, height: srcHeight };
+  }
+  const scale = targetMax / srcWidth;
+  return {
+    width: Math.max(1, Math.round(srcWidth * scale)),
+    height: Math.max(1, Math.round(srcHeight * scale)),
+  };
+}
+
+async function convertFileLocally(file, format, qualityPct, maxWidth) {
   let source;
-  let width;
-  let height;
+  let srcWidth;
+  let srcHeight;
   let cleanup;
 
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     source = bitmap;
-    width = bitmap.width;
-    height = bitmap.height;
+    srcWidth = bitmap.width;
+    srcHeight = bitmap.height;
     cleanup = () => bitmap.close();
   } catch {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
     await new Promise((resolve, reject) => {
       img.onload = resolve;
-      img.onerror = () => reject(new Error("Không đọc được file ảnh này"));
+      img.onerror = () => reject(new Error("Decode failed"));
       img.src = objectUrl;
     });
     source = img;
-    width = img.naturalWidth || 1024;
-    height = img.naturalHeight || 1024;
+    srcWidth = img.naturalWidth || 1024;
+    srcHeight = img.naturalHeight || 1024;
     cleanup = () => URL.revokeObjectURL(objectUrl);
   }
 
   try {
+    const { width, height } = computeTargetDimensions(srcWidth, srcHeight, maxWidth);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    const isJpg = format === "jpg";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
 
-    if (isJpg) {
+    const mimeType = format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png";
+    const quality = Math.min(1, Math.max(0.6, qualityPct / 100));
+
+    if (format === "jpg") {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
     }
 
     ctx.drawImage(source, 0, 0, width, height);
-    const mimeType = isJpg ? "image/jpeg" : "image/png";
     return await new Promise((resolve, reject) => {
       canvas.toBlob(
-        (result) => (result ? resolve(result) : reject(new Error("Không xuất được ảnh"))),
+        (result) => (result ? resolve(result) : reject(new Error("Export failed"))),
         mimeType,
-        isJpg ? 0.88 : undefined
+        format === "png" ? undefined : quality
       );
     });
   } finally {
@@ -160,7 +206,7 @@ async function convertFileLocally(file, format) {
   }
 }
 
-// Chuyển tab
+// Tabs
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
@@ -172,43 +218,135 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   });
 });
 
-// Chọn mode qua thẻ
+// Mode / Format / Quality / Resize listeners
 document.querySelectorAll(".mode-card").forEach((card) => {
-  card.addEventListener("click", () => {
-    applyModeUI(card.dataset.mode);
-  });
+  card.addEventListener("click", () => applyModeUI(card.dataset.mode));
 });
 
-// Chọn định dạng ảnh xuất
 document.querySelectorAll(".format-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    applyFormatUI(btn.dataset.format);
+  btn.addEventListener("click", () => applyFormatUI(btn.dataset.format));
+});
+
+[settingsQualityEl, uploadQualityEl].forEach((slider) => {
+  slider.addEventListener("input", () => {
+    applyQualityUI(slider.value);
+    chrome.storage.local.set({ quality: currentQuality });
   });
 });
 
-// Nạp cấu hình đã lưu
-chrome.storage.local.get(["project", "mode"], (data) => {
+document.querySelectorAll("[data-resize-group] .chip-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    applyMaxWidthUI(btn.dataset.width);
+    chrome.storage.local.set({ maxWidth: currentMaxWidth });
+  });
+});
+
+// Load saved settings
+chrome.storage.local.get(["project", "mode", "quality", "maxWidth"], (data) => {
   projectEl.value = data.project || "default-project";
   applyModeUI(data.mode || "local");
+  applyQualityUI(data.quality ?? 88);
+  applyMaxWidthUI(data.maxWidth ?? 0);
+  applyFormatUI("png");
 });
 
-// Lưu cấu hình
+// Save settings
 document.getElementById("saveBtn").addEventListener("click", () => {
   const settings = {
     project: getCleanProject(),
     mode: currentMode,
+    quality: currentQuality,
+    maxWidth: currentMaxWidth,
   };
-
   projectEl.value = settings.project;
   applyModeUI(settings.mode);
-
   chrome.storage.local.set(settings, () => {
-    setStatus("Đã lưu cấu hình thành công!");
+    setStatus(t("savedSettingsMsg", undefined, "Settings saved!"));
   });
 });
 
-// Chọn / kéo-thả / xóa file .svg
-svgInputEl.addEventListener("input", syncSvgClearButton);
+// ================= SVG (Single + Batch) =================
+function syncSvgClearButton() {
+  clearSvgBtn.classList.toggle("hidden", !svgInputEl.value.trim());
+}
+
+function resetSvgOutput() {
+  svgOutputEl.value = "";
+  copySvgBtn.disabled = true;
+  downloadSvgBtn.disabled = true;
+  svgSavedBadgeEl.classList.add("hidden");
+  svgEngineTextEl.classList.add("hidden");
+  svgSizeTextEl.textContent = t("svgNotProcessed", undefined, "Not processed yet");
+  svgPreviewImgEl.src = "";
+  svgPreviewImgEl.classList.add("hidden");
+  svgPreviewEmptyEl.classList.remove("hidden");
+}
+
+function updateSvgBatchUI() {
+  const count = svgBatchFiles.length;
+  svgBatchBarEl.classList.toggle("hidden", count === 0);
+  if (count > 0) {
+    svgBatchHintTextEl.textContent = t("svgBatchHint", [String(count)], `${count} SVG files queued`);
+    cleanSvgBtnTextEl.textContent = t("svgBatchCleanBtn", [String(count)], `Clean & download all (${count} SVG)`);
+  } else {
+    cleanSvgBtnTextEl.textContent = t("svgCleanBtn", undefined, "Clean & optimize SVG");
+  }
+}
+
+async function optimizeSvgCode(rawSvg) {
+  let cleaned = "";
+  let engine = t("engineLocal", undefined, "Local");
+
+  if (ENABLE_BACKEND && currentMode === "backend") {
+    try {
+      const res = await fetch(`${API_URL}/sanitize-svg`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: rawSvg,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      cleaned = await res.text();
+      engine = t("enginePro", undefined, "SVGO");
+    } catch {
+      // Fallback sang local
+    }
+  }
+
+  if (!cleaned) {
+    cleaned = cleanSvgLocally(rawSvg);
+  }
+  return { cleaned, engine };
+}
+
+async function handleSvgFiles(fileList) {
+  const files = Array.from(fileList || []).filter(
+    (f) => f.name.toLowerCase().endsWith(".svg") || f.type === "image/svg+xml"
+  );
+  if (files.length === 0) {
+    setStatus(t("svgDropError", undefined, "Please drop valid .svg files!"), "error");
+    return;
+  }
+
+  if (files.length === 1) {
+    svgBatchFiles = [];
+    updateSvgBatchUI();
+    svgInputEl.value = await files[0].text();
+    syncSvgClearButton();
+    setStatus(t("loadedFileMsg", [files[0].name, formatBytes(files[0].size)]));
+  } else {
+    svgBatchFiles = files;
+    updateSvgBatchUI();
+  }
+}
+
+svgInputEl.addEventListener("input", () => {
+  syncSvgClearButton();
+  if (svgBatchFiles.length > 0 && svgInputEl.value.trim()) {
+    svgBatchFiles = [];
+    updateSvgBatchUI();
+  }
+});
 
 clearSvgBtn.addEventListener("click", () => {
   svgInputEl.value = "";
@@ -217,162 +355,226 @@ clearSvgBtn.addEventListener("click", () => {
   setStatus("");
 });
 
-document.getElementById("pickSvgBtn").addEventListener("click", () => {
-  svgFileInputEl.click();
+document.getElementById("clearSvgBatchBtn").addEventListener("click", () => {
+  svgBatchFiles = [];
+  updateSvgBatchUI();
 });
 
-async function loadSvgFile(file) {
-  if (!file) return;
-  svgInputEl.value = await file.text();
-  syncSvgClearButton();
-  setStatus(`Đã nạp ${file.name} (${formatBytes(file.size)})`);
-}
-
+document.getElementById("pickSvgBtn").addEventListener("click", () => svgFileInputEl.click());
 svgFileInputEl.addEventListener("change", async () => {
-  await loadSvgFile(svgFileInputEl.files?.[0]);
+  await handleSvgFiles(svgFileInputEl.files);
   svgFileInputEl.value = "";
 });
 
-["dragenter", "dragover"].forEach((eventName) => {
-  svgDropCardEl.addEventListener(eventName, (e) => {
+["dragenter", "dragover"].forEach((ev) => {
+  svgDropCardEl.addEventListener(ev, (e) => {
     e.preventDefault();
     svgDropCardEl.classList.add("dragover");
   });
 });
 
-["dragleave", "drop"].forEach((eventName) => {
-  svgDropCardEl.addEventListener(eventName, (e) => {
+["dragleave", "drop"].forEach((ev) => {
+  svgDropCardEl.addEventListener(ev, (e) => {
     e.preventDefault();
     svgDropCardEl.classList.remove("dragover");
   });
 });
 
 svgDropCardEl.addEventListener("drop", async (e) => {
-  const file = e.dataTransfer?.files?.[0];
-  if (!file) return;
-  if (!file.name.toLowerCase().endsWith(".svg") && file.type !== "image/svg+xml") {
-    setStatus("Vui lòng thả đúng file .svg!", "error");
-    return;
-  }
-  await loadSvgFile(file);
+  await handleSvgFiles(e.dataTransfer?.files);
 });
 
-// Làm sạch SVG
 document.getElementById("cleanSvgBtn").addEventListener("click", async () => {
-  const rawSvg = svgInputEl.value.trim();
-  if (!rawSvg) {
-    setStatus("Vui lòng dán mã SVG hoặc chọn file .svg", "warning");
+  // Batch SVG mode
+  if (svgBatchFiles.length > 0) {
+    let okCount = 0;
+    let totalBefore = 0;
+    let totalAfter = 0;
+    const total = svgBatchFiles.length;
+    let lastCleaned = "";
+    let lastEngine = t("engineLocal", undefined, "Local");
+
+    for (let i = 0; i < total; i++) {
+      const file = svgBatchFiles[i];
+      setStatus(t("processingProgress", [String(i + 1), String(total)]), "warning", 0);
+      try {
+        const raw = await file.text();
+        totalBefore += new Blob([raw]).size;
+        const { cleaned, engine } = await optimizeSvgCode(raw);
+        totalAfter += new Blob([cleaned]).size;
+        lastCleaned = cleaned;
+        lastEngine = engine;
+        const dataUrl = await blobToDataUrl(new Blob([cleaned], { type: "image/svg+xml" }));
+        await chrome.downloads.download({
+          url: dataUrl,
+          filename: buildDownloadPath("svg", file.name),
+          saveAs: false,
+        });
+        okCount++;
+      } catch (err) {
+        console.warn("SVG batch item failed:", file.name, err);
+      }
+    }
+
+    if (lastCleaned) {
+      const savedPct = totalBefore > 0 ? Math.max(0, Math.round((1 - totalAfter / totalBefore) * 100)) : 0;
+      svgOutputEl.value = lastCleaned;
+      copySvgBtn.disabled = false;
+      downloadSvgBtn.disabled = false;
+      svgPreviewImgEl.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(lastCleaned)}`;
+      svgPreviewImgEl.classList.remove("hidden");
+      svgPreviewEmptyEl.classList.add("hidden");
+      svgSizeTextEl.textContent = `${formatBytes(totalBefore)} → ${formatBytes(totalAfter)}`;
+      svgSavedBadgeEl.textContent = `-${savedPct}%`;
+      svgSavedBadgeEl.classList.remove("hidden");
+      svgEngineTextEl.textContent = lastEngine;
+      svgEngineTextEl.classList.remove("hidden");
+    }
+
+    svgBatchFiles = [];
+    updateSvgBatchUI();
+    setStatus(t("svgBatchDone", [String(okCount), String(total)]), okCount === total ? "success" : "warning");
     return;
   }
 
-  const originalBytes = new Blob([rawSvg]).size;
-  let cleaned = "";
-  let engine = "Nhanh";
-  let usedFallback = false;
-
-  if (ENABLE_BACKEND && currentMode === "backend") {
-    try {
-      setStatus("Đang tối ưu bằng SVGO...", "warning", 0);
-      const res = await fetch(`${API_URL}/sanitize-svg`, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: rawSvg,
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(errText || `HTTP ${res.status}`);
-      }
-      cleaned = await res.text();
-      engine = "SVGO";
-    } catch (err) {
-      console.warn("Server SVGO lỗi, chuyển sang chế độ nhanh:", err);
-      usedFallback = true;
-    }
+  // Single SVG mode
+  const rawSvg = svgInputEl.value.trim();
+  if (!rawSvg) {
+    setStatus(t("svgEmptyWarn", undefined, "Please paste SVG code"), "warning");
+    return;
   }
 
-  if (!cleaned) {
-    try {
-      cleaned = cleanSvgLocally(rawSvg);
-      engine = "Nhanh";
-    } catch (err) {
-      setStatus(err.message, "error", 4500);
-      return;
-    }
+  try {
+    const originalBytes = new Blob([rawSvg]).size;
+    const { cleaned, engine } = await optimizeSvgCode(rawSvg);
+    const cleanedBytes = new Blob([cleaned]).size;
+    const savedPct = originalBytes > 0 ? Math.max(0, Math.round((1 - cleanedBytes / originalBytes) * 100)) : 0;
+
+    svgOutputEl.value = cleaned;
+    copySvgBtn.disabled = false;
+    downloadSvgBtn.disabled = false;
+
+    svgPreviewImgEl.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleaned)}`;
+    svgPreviewImgEl.classList.remove("hidden");
+    svgPreviewEmptyEl.classList.add("hidden");
+
+    svgSizeTextEl.textContent = `${formatBytes(originalBytes)} → ${formatBytes(cleanedBytes)}`;
+    svgSavedBadgeEl.textContent = `-${savedPct}%`;
+    svgSavedBadgeEl.classList.remove("hidden");
+    svgEngineTextEl.textContent = engine;
+    svgEngineTextEl.classList.remove("hidden");
+
+    setStatus(t("svgCleanSuccess", undefined, "SVG cleaned successfully!"));
+  } catch (err) {
+    setStatus(err.message, "error", 4500);
   }
-
-  const cleanedBytes = new Blob([cleaned]).size;
-  const savedPct = originalBytes > 0
-    ? Math.max(0, Math.round((1 - cleanedBytes / originalBytes) * 100))
-    : 0;
-
-  svgOutputEl.value = cleaned;
-  copySvgBtn.disabled = false;
-  downloadSvgBtn.disabled = false;
-
-  // Xem trước an toàn qua thẻ <img> (không chạy script nhúng trong SVG)
-  svgPreviewImgEl.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cleaned)}`;
-  svgPreviewImgEl.classList.remove("hidden");
-  svgPreviewEmptyEl.classList.add("hidden");
-
-  svgSizeTextEl.textContent = `${formatBytes(originalBytes)} → ${formatBytes(cleanedBytes)}`;
-  svgSavedBadgeEl.textContent = `-${savedPct}%`;
-  svgSavedBadgeEl.classList.remove("hidden");
-  svgEngineTextEl.textContent = engine;
-  svgEngineTextEl.classList.remove("hidden");
-
-  setStatus(
-    usedFallback
-      ? "Đã tối ưu nhanh trên trình duyệt!"
-      : "Làm sạch SVG thành công!",
-    "success"
-  );
 });
 
 copySvgBtn.addEventListener("click", async () => {
   if (!svgOutputEl.value) return;
   try {
     await navigator.clipboard.writeText(svgOutputEl.value);
-    setStatus("Đã copy mã SVG sạch!");
   } catch {
     svgOutputEl.select();
     document.execCommand("copy");
-    setStatus("Đã copy mã SVG sạch!");
   }
+  setStatus(t("svgCopied", undefined, "Copied!"));
 });
 
 downloadSvgBtn.addEventListener("click", async () => {
   if (!svgOutputEl.value) return;
-  const blob = new Blob([svgOutputEl.value], { type: "image/svg+xml" });
-  const dataUrl = await blobToDataUrl(blob);
+  const dataUrl = await blobToDataUrl(new Blob([svgOutputEl.value], { type: "image/svg+xml" }));
   chrome.downloads.download({
     url: dataUrl,
     filename: buildDownloadPath("svg"),
     saveAs: false,
   });
-  setStatus("Đã lưu file SVG vào thư mục dự án!");
+  setStatus(t("svgSaved", undefined, "Saved!"));
 });
 
-// Upload ảnh từ máy
-function handleSelectedImage(file) {
-  if (!file) return;
-  if (!file.type.startsWith("image/")) {
-    setStatus("Vui lòng chọn đúng file ảnh!", "error");
+// ================= Image Batch Queue =================
+function renderImageQueue() {
+  const count = imageQueue.length;
+  imageQueueWrapEl.classList.toggle("hidden", count === 0);
+  processImageBtn.disabled = count === 0;
+
+  if (count === 0) {
+    processImageBtnTextEl.textContent = t("processImagesBtn", undefined, "Convert & download clean images");
+    imageQueueListEl.innerHTML = "";
     return;
   }
 
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-  }
-  previewObjectUrl = URL.createObjectURL(file);
-  imagePreviewEl.src = previewObjectUrl;
-  imageDropzoneEl.classList.add("has-file");
+  queueTitleTextEl.textContent = t("queueTitle", [String(count)], `${count} file(s) queued`);
+  processImageBtnTextEl.textContent = count > 1
+    ? t("processBatchBtn", [String(count)], `Process & download all (${count})`)
+    : t("processImagesBtn", undefined, "Convert & download clean images");
 
-  selectedImageFile = file;
-  selectedImageNameEl.textContent = file.name;
-  selectedImageMetaEl.textContent = `${(file.type.split("/")[1] || "image").toUpperCase()} • ${formatBytes(file.size)}`;
-  processImageBtn.disabled = false;
+  imageQueueListEl.innerHTML = "";
+  for (const item of imageQueue) {
+    const row = document.createElement("div");
+    row.className = "queue-item";
+
+    const thumb = document.createElement("img");
+    thumb.className = "queue-thumb";
+    thumb.src = item.thumbUrl;
+    thumb.alt = "";
+
+    const info = document.createElement("div");
+    info.className = "queue-info";
+
+    const name = document.createElement("span");
+    name.className = "queue-name";
+    name.textContent = item.file.name;
+
+    const meta = document.createElement("span");
+    meta.className = "queue-meta";
+    meta.textContent = `${(item.file.type.split("/")[1] || "img").toUpperCase()} • ${formatBytes(item.file.size)}`;
+
+    info.appendChild(name);
+    info.appendChild(meta);
+    row.appendChild(thumb);
+    row.appendChild(info);
+
+    if (item.statusText) {
+      const state = document.createElement("span");
+      state.className = `queue-state${item.isError ? " err" : ""}`;
+      state.textContent = item.statusText;
+      row.appendChild(state);
+    }
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "queue-remove";
+    removeBtn.textContent = "×";
+    removeBtn.addEventListener("click", () => {
+      URL.revokeObjectURL(item.thumbUrl);
+      imageQueue = imageQueue.filter((q) => q.id !== item.id);
+      renderImageQueue();
+    });
+    row.appendChild(removeBtn);
+
+    imageQueueListEl.appendChild(row);
+  }
+}
+
+function addImageFiles(fileList) {
+  const incoming = Array.from(fileList || []).filter((f) => f.type.startsWith("image/"));
+  if (incoming.length === 0) {
+    setStatus(t("imageTypeError", undefined, "Please select valid image files!"), "error");
+    return;
+  }
+
+  for (const file of incoming) {
+    imageQueue.push({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      file,
+      thumbUrl: URL.createObjectURL(file),
+      statusText: "",
+      isError: false,
+    });
+  }
   uploadStatsEl.classList.add("hidden");
+  renderImageQueue();
 }
 
 imageDropzoneEl.addEventListener("click", () => imageFileInputEl.click());
@@ -384,109 +586,120 @@ imageDropzoneEl.addEventListener("keydown", (e) => {
 });
 
 imageFileInputEl.addEventListener("change", () => {
-  handleSelectedImage(imageFileInputEl.files?.[0]);
+  addImageFiles(imageFileInputEl.files);
   imageFileInputEl.value = "";
 });
 
-["dragenter", "dragover"].forEach((eventName) => {
-  imageDropzoneEl.addEventListener(eventName, (e) => {
+["dragenter", "dragover"].forEach((ev) => {
+  imageDropzoneEl.addEventListener(ev, (e) => {
     e.preventDefault();
     imageDropzoneEl.classList.add("dragover");
   });
 });
 
-["dragleave", "drop"].forEach((eventName) => {
-  imageDropzoneEl.addEventListener(eventName, (e) => {
+["dragleave", "drop"].forEach((ev) => {
+  imageDropzoneEl.addEventListener(ev, (e) => {
     e.preventDefault();
     imageDropzoneEl.classList.remove("dragover");
   });
 });
 
-imageDropzoneEl.addEventListener("drop", (e) => {
-  handleSelectedImage(e.dataTransfer?.files?.[0]);
+imageDropzoneEl.addEventListener("drop", (e) => addImageFiles(e.dataTransfer?.files));
+
+document.getElementById("clearImageQueueBtn").addEventListener("click", () => {
+  for (const item of imageQueue) URL.revokeObjectURL(item.thumbUrl);
+  imageQueue = [];
+  uploadStatsEl.classList.add("hidden");
+  renderImageQueue();
 });
 
 processImageBtn.addEventListener("click", async () => {
-  if (!selectedImageFile) return;
+  if (imageQueue.length === 0) return;
 
-  const format = currentFormat;
-  const originalBytes = selectedImageFile.size;
-  let outputBlob = null;
-  let engine = "Nhanh";
-  let usedFallback = false;
+  const total = imageQueue.length;
+  let okCount = 0;
+  let totalBefore = 0;
+  let totalAfter = 0;
+  let engineLabel = t("engineLocal", undefined, "Local");
 
   processImageBtn.disabled = true;
 
   try {
-    if (ENABLE_BACKEND && currentMode === "backend") {
+    for (let i = 0; i < total; i++) {
+      const item = imageQueue[i];
+      totalBefore += item.file.size;
+      setStatus(t("processingProgress", [String(i + 1), String(total)]), "warning", 0);
+
       try {
-        setStatus("Đang xử lý ảnh nâng cao...", "warning", 0);
-        const formData = new FormData();
-        formData.append("file", selectedImageFile);
-        formData.append("format", format);
+        let outputBlob = null;
 
-        const res = await fetch(`${API_URL}/sanitize-file`, {
-          method: "POST",
-          body: formData,
-          signal: AbortSignal.timeout(20000),
-        });
-
-        if (!res.ok) {
-          let errMsg = `HTTP ${res.status}`;
+        if (ENABLE_BACKEND && currentMode === "backend" && currentFormat !== "webp" && currentMaxWidth === 0) {
           try {
-            const errJson = await res.json();
-            if (errJson?.error) errMsg = errJson.error;
+            const formData = new FormData();
+            formData.append("file", item.file);
+            formData.append("format", currentFormat);
+            const res = await fetch(`${API_URL}/sanitize-file`, {
+              method: "POST",
+              body: formData,
+              signal: AbortSignal.timeout(20000),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            outputBlob = await res.blob();
+            engineLabel = t("engineSharp", undefined, "Sharp");
           } catch {
-            // giữ nguyên
+            // fallback local
           }
-          throw new Error(errMsg);
         }
 
-        outputBlob = await res.blob();
-        engine = "Sharp";
+        if (!outputBlob) {
+          outputBlob = await convertFileLocally(item.file, currentFormat, currentQuality, currentMaxWidth);
+        }
+
+        totalAfter += outputBlob.size;
+        const dataUrl = await blobToDataUrl(outputBlob);
+        await chrome.downloads.download({
+          url: dataUrl,
+          filename: buildDownloadPath(currentFormat, item.file.name),
+          saveAs: false,
+        });
+
+        const diff = outputBlob.size - item.file.size;
+        const pct = item.file.size > 0
+          ? diff <= 0
+            ? `-${Math.round((Math.abs(diff) / item.file.size) * 100)}%`
+            : `+${Math.round((diff / item.file.size) * 100)}%`
+          : "✓";
+        item.statusText = `✓ ${pct}`;
+        item.isError = false;
+        okCount++;
       } catch (err) {
-        console.warn("Server xử lý lỗi, chuyển sang chế độ nhanh:", err);
-        usedFallback = true;
+        item.statusText = "✕";
+        item.isError = true;
+        console.warn("Image item failed:", item.file.name, err);
       }
+      renderImageQueue();
     }
 
-    if (!outputBlob) {
-      setStatus("Đang chuyển đổi ảnh...", "warning", 0);
-      outputBlob = await convertFileLocally(selectedImageFile, format);
-      engine = usedFallback ? "Nhanh (tự động)" : "Nhanh";
-    }
+    const totalDiff = totalAfter - totalBefore;
+    const totalPct = totalBefore > 0
+      ? totalDiff <= 0
+        ? `(-${Math.round((Math.abs(totalDiff) / totalBefore) * 100)}%)`
+        : `(+${Math.round((totalDiff / totalBefore) * 100)}%)`
+      : "";
 
-    const dataUrl = await blobToDataUrl(outputBlob);
-    const filename = buildDownloadPath(format);
-    await chrome.downloads.download({ url: dataUrl, filename, saveAs: false });
-
-    const diff = outputBlob.size - originalBytes;
-    const diffLabel =
-      originalBytes > 0
-        ? diff <= 0
-          ? `(-${Math.round((Math.abs(diff) / originalBytes) * 100)}%)`
-          : `(+${Math.round((diff / originalBytes) * 100)}%)`
-        : "";
-
-    uploadSizeTextEl.textContent = `${formatBytes(originalBytes)} → ${formatBytes(outputBlob.size)} ${diffLabel}`.trim();
-    uploadEngineTextEl.textContent = engine;
+    uploadSizeTextEl.textContent = `${formatBytes(totalBefore)} → ${formatBytes(totalAfter)} ${totalPct}`.trim();
+    uploadEngineTextEl.textContent = engineLabel;
     uploadStatsEl.classList.remove("hidden");
 
     setStatus(
-      usedFallback
-        ? `Đã xử lý & lưu ảnh sạch (${format.toUpperCase()})!`
-        : `Đã lưu ảnh sạch (${format.toUpperCase()}) thành công!`,
-      "success"
+      t("batchDoneMsg", [String(okCount), String(total), currentFormat.toUpperCase()]),
+      okCount === total ? "success" : "warning"
     );
-  } catch (err) {
-    setStatus(`Lỗi xử lý ảnh: ${err.message}`, "error", 4500);
   } finally {
-    processImageBtn.disabled = false;
+    processImageBtn.disabled = imageQueue.length === 0;
   }
 });
 
 window.addEventListener("unload", () => {
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-  }
+  for (const item of imageQueue) URL.revokeObjectURL(item.thumbUrl);
 });

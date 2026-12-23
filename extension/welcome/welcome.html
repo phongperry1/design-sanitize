@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to DesignSanitize</title>
+  <link rel="stylesheet" href="welcome.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="brand">
+        <div class="icon-frame">
+          <img src="../icons/icon128.png" alt="DesignSanitize" />
+        </div>
+        <span class="badge" data-i18n="welcomeBadge">Installed • 100% Local &amp; Private</span>
+      </div>
+      <h1 data-i18n="welcomeTitle">Welcome to DesignSanitize</h1>
+      <p class="subtitle" data-i18n="welcomeSubtitle">
+        Convert WebP/AVIF to clean PNG, JPG, or WebP, resize in one click, strip hidden EXIF metadata, and optimize SVGs — right inside your browser.
+      </p>
+    </header>
+
+    <section class="steps">
+      <article class="step-card">
+        <div class="step-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="17" x2="12" y2="22" />
+            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
+          </svg>
+        </div>
+        <h2 data-i18n="welcomeStep1Title">1. Pin to toolbar</h2>
+        <p data-i18n="welcomeStep1Desc">
+          Click the puzzle icon in your browser toolbar and pin DesignSanitize for instant access to SVG cleaning, batch conversion, and resize presets.
+        </p>
+      </article>
+
+      <article class="step-card">
+        <div class="step-icon step-icon-green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </div>
+        <h2 data-i18n="welcomeStep2Title">2. Right-click any image</h2>
+        <p data-i18n="welcomeStep2Desc">
+          Right-click any image on a webpage and pick PNG, JPG, or WebP. Files are re-encoded cleanly, stripped of EXIF, and sorted into Downloads/DesignSanitize/&lt;project&gt;/.
+        </p>
+      </article>
+
+      <article class="step-card">
+        <div class="step-icon step-icon-indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        </div>
+        <h2 data-i18n="welcomeStep3Title">3. Batch convert &amp; clean SVG</h2>
+        <p data-i18n="welcomeStep3Desc">
+          Open the popup to drag &amp; drop multiple images or .svg files, tune JPG/WebP quality (60%–100%), and apply quick width presets (1920, 1200, 800, 512 px).
+        </p>
+      </article>
+    </section>
+
+    <section class="playground">
+      <div class="playground-copy">
+        <h3 data-i18n="welcomeTryTitle">Try it right now!</h3>
+        <p data-i18n="welcomeTryDesc">
+          Right-click the sample artwork on the right and choose DesignSanitize to test your first clean download.
+        </p>
+        <div class="privacy-chip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span data-i18n="welcomePrivacyNote">Zero accounts. Zero uploads. Zero tracking. Everything runs locally on your device.</span>
+        </div>
+      </div>
+      <div class="sample-wrap">
+        <img src="sample.webp" alt="DesignSanitize Sample Artwork" />
+        <span class="sample-tag">sample.webp</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="welcome.js"></script>
+</body>
+</html>

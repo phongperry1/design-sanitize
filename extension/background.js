@@ -5,6 +5,10 @@ const ENABLE_BACKEND = Boolean(self.DS_CONFIG?.ENABLE_BACKEND && self.DS_CONFIG?
 const API_URL = ENABLE_BACKEND ? self.DS_CONFIG.API_URL.replace(/\/+$/, "") : "";
 let creatingOffscreen = null;
 
+function t(key, fallback) {
+  return chrome.i18n.getMessage(key) || fallback;
+}
+
 function arrayBufferToBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   const chunkSize = 0x8000;
@@ -24,7 +28,8 @@ function sanitizeProjectName(raw) {
 function buildFilename(project, ext) {
   const safeProject = sanitizeProjectName(project);
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  return `DesignSanitize/${safeProject}/${safeProject}-${timestamp}.${ext}`;
+  const suffix = Math.random().toString(36).slice(2, 6);
+  return `DesignSanitize/${safeProject}/${safeProject}-${timestamp}-${suffix}.${ext}`;
 }
 
 function guessOriginalExtension(url, fallback) {
@@ -41,6 +46,12 @@ function guessOriginalExtension(url, fallback) {
     // Bỏ qua nếu là data: hoặc blob: URL
   }
   return fallback;
+}
+
+function getFormatFromMenuId(menuItemId) {
+  if (menuItemId === "ds-save-jpg") return "jpg";
+  if (menuItemId === "ds-save-webp") return "webp";
+  return "png";
 }
 
 async function ensureOffscreenDocument() {
@@ -63,7 +74,7 @@ async function ensureOffscreenDocument() {
     .createDocument({
       url: OFFSCREEN_PATH,
       reasons: ["BLOBS"],
-      justification: "Chuyển đổi định dạng ảnh WebP/AVIF sang PNG/JPG và xóa metadata bằng Canvas API ở chế độ local.",
+      justification: "Convert images to PNG/JPG/WebP, resize, and strip EXIF metadata locally using Canvas API.",
     })
     .catch((err) => {
       if (!String(err.message || err).includes("single offscreen document")) {
@@ -77,18 +88,19 @@ async function ensureOffscreenDocument() {
   await creatingOffscreen;
 }
 
-async function convertImageLocally(url, format) {
+async function convertImageLocally(url, format, quality, maxWidth) {
   await ensureOffscreenDocument();
   const result = await chrome.runtime.sendMessage({
     target: "offscreen",
     type: "DS_CONVERT_IMAGE",
     url,
     format,
-    quality: 0.88,
+    quality,
+    maxWidth,
   });
 
   if (!result || !result.ok) {
-    throw new Error(result?.error || "Chuyển đổi Canvas thất bại");
+    throw new Error(result?.error || "Canvas conversion failed");
   }
   return result.dataUrl;
 }
@@ -101,7 +113,7 @@ async function convertImageViaBackend(apiUrl, url, format) {
   });
 
   if (!res.ok) {
-    let message = `Backend trả về HTTP ${res.status}`;
+    let message = `HTTP ${res.status}`;
     try {
       const data = await res.json();
       if (data?.error) message = data.error;
@@ -113,55 +125,78 @@ async function convertImageViaBackend(apiUrl, url, format) {
 
   const contentType =
     res.headers.get("content-type") ||
-    (format === "jpg" ? "image/jpeg" : "image/png");
+    (format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png");
   const buffer = await res.arrayBuffer();
   return `data:${contentType};base64,${arrayBufferToBase64(buffer)}`;
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+function registerContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: "ds-save-png",
-      title: "DesignSanitize: Tải ảnh sạch (PNG) theo Project",
+      title: t("ctxSavePng", "DesignSanitize: Save clean PNG to Project"),
       contexts: ["image"],
     });
     chrome.contextMenus.create({
       id: "ds-save-jpg",
-      title: "DesignSanitize: Tải ảnh sạch (JPG) theo Project",
+      title: t("ctxSaveJpg", "DesignSanitize: Save clean JPG to Project"),
+      contexts: ["image"],
+    });
+    chrome.contextMenus.create({
+      id: "ds-save-webp",
+      title: t("ctxSaveWebp", "DesignSanitize: Save clean WebP to Project"),
       contexts: ["image"],
     });
   });
+}
+
+chrome.runtime.onInstalled.addListener((details) => {
+  registerContextMenus();
+
+  // Chỉ mở trang chào mừng đúng 1 lần khi người dùng cài mới
+  if (details.reason === "install") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
+  }
 });
 
 chrome.contextMenus.onClicked.addListener(async (info) => {
   if (!info.srcUrl) return;
 
-  const format = info.menuItemId === "ds-save-jpg" ? "jpg" : "png";
+  const format = getFormatFromMenuId(info.menuItemId);
   const {
     project = "default-project",
     mode = "local",
-  } = await chrome.storage.local.get(["project", "mode"]);
+    quality = 88,
+    maxWidth = 0,
+  } = await chrome.storage.local.get(["project", "mode", "quality", "maxWidth"]);
 
   const filename = buildFilename(project, format);
+  const normalizedQuality = Math.min(1, Math.max(0.6, Number(quality) / 100 || 0.88));
+  const normalizedMaxWidth = Number(maxWidth) || 0;
 
-  // 1. Chỉ gọi backend khi đã bật ENABLE_BACKEND và cấu hình API_URL HTTPS thật
-  if (ENABLE_BACKEND && mode === "backend") {
+  // 1. Chỉ gọi backend khi bật ENABLE_BACKEND và cấu hình API_URL HTTPS thật
+  if (ENABLE_BACKEND && mode === "backend" && format !== "webp" && normalizedMaxWidth === 0) {
     try {
       const dataUrl = await convertImageViaBackend(API_URL, info.srcUrl, format);
       await chrome.downloads.download({ url: dataUrl, filename, saveAs: false });
       return;
     } catch (err) {
-      console.warn("Server lỗi, chuyển sang xử lý Canvas local:", err);
+      console.warn("Backend unavailable, switching to local Canvas:", err);
     }
   }
 
-  // 2. Xử lý local thật bằng Offscreen Document + Canvas API (chuyển WebP/AVIF + xóa EXIF)
+  // 2. Xử lý local thật bằng Offscreen Document + Canvas API (PNG/JPG/WebP + resize + xóa EXIF)
   try {
-    const dataUrl = await convertImageLocally(info.srcUrl, format);
+    const dataUrl = await convertImageLocally(
+      info.srcUrl,
+      format,
+      normalizedQuality,
+      normalizedMaxWidth
+    );
     await chrome.downloads.download({ url: dataUrl, filename, saveAs: false });
     return;
   } catch (err) {
-    console.warn("Canvas local lỗi, fallback tải trực tiếp file gốc:", err);
+    console.warn("Local Canvas failed, falling back to direct download:", err);
   }
 
   // 3. Fallback cuối cùng: tải nguyên bản với đuôi gốc để tránh file hỏng

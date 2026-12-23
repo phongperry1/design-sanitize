@@ -1,0 +1,238 @@
+{
+  "extName": {
+    "message": "DesignSanitize — Chuyển đổi ảnh & Làm sạch SVG"
+  },
+  "extDesc": {
+    "message": "Chuyển WebP/AVIF sang PNG/JPG/WebP, resize ảnh, xóa EXIF, xử lý hàng loạt & làm sạch SVG 100% riêng tư trên máy."
+  },
+  "brandTagline": {
+    "message": "Làm sạch & chuyển đổi tài nguyên"
+  },
+  "tabSettings": {
+    "message": "Cài đặt"
+  },
+  "tabSvg": {
+    "message": "SVG"
+  },
+  "tabImage": {
+    "message": "Ảnh"
+  },
+  "projectLabel": {
+    "message": "Tên dự án"
+  },
+  "projectHint": {
+    "message": "Tự tạo thư mục con"
+  },
+  "projectPlaceholder": {
+    "message": "vd: brand-alpha"
+  },
+  "defaultResizeLabel": {
+    "message": "Resize nhanh (chiều rộng tối đa)"
+  },
+  "resizeOriginal": {
+    "message": "Gốc"
+  },
+  "qualityLabel": {
+    "message": "Chất lượng nén"
+  },
+  "qualityHint": {
+    "message": "JPG & WebP"
+  },
+  "featConvert": {
+    "message": "PNG / JPG / WebP"
+  },
+  "featExif": {
+    "message": "Tự xóa EXIF & ICC"
+  },
+  "featSvg": {
+    "message": "Làm sạch mã SVG"
+  },
+  "featPrivacy": {
+    "message": "100% riêng tư trên máy"
+  },
+  "saveSettingsBtn": {
+    "message": "Lưu cấu hình"
+  },
+  "savedSettingsMsg": {
+    "message": "Đã lưu cấu hình thành công!"
+  },
+  "svgInputLabel": {
+    "message": "Mã SVG gốc"
+  },
+  "svgPickFiles": {
+    "message": "Chọn .svg"
+  },
+  "clearBtn": {
+    "message": "Xóa"
+  },
+  "svgPlaceholder": {
+    "message": "Dán mã <svg>...</svg> hoặc kéo-thả 1 hay nhiều file .svg"
+  },
+  "svgCleanBtn": {
+    "message": "Làm sạch & tối ưu SVG"
+  },
+  "svgBatchCleanBtn": {
+    "message": "Làm sạch & tải tất cả ($COUNT$ SVG)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "svgBatchHint": {
+    "message": "Đang chờ xử lý hàng loạt $COUNT$ file SVG",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "svgResultTitle": {
+    "message": "SVG sạch"
+  },
+  "copyBtn": {
+    "message": "Copy"
+  },
+  "downloadSvgBtn": {
+    "message": "Tải .svg"
+  },
+  "svgOutputPlaceholder": {
+    "message": "Mã sau khi tối ưu sẽ hiện ở đây..."
+  },
+  "svgNotProcessed": {
+    "message": "Chưa xử lý"
+  },
+  "svgEmptyWarn": {
+    "message": "Vui lòng dán mã SVG hoặc chọn file .svg"
+  },
+  "svgCleanSuccess": {
+    "message": "Làm sạch SVG thành công!"
+  },
+  "svgCopied": {
+    "message": "Đã copy mã SVG sạch!"
+  },
+  "svgSaved": {
+    "message": "Đã lưu file SVG vào thư mục dự án!"
+  },
+  "svgDropError": {
+    "message": "Vui lòng thả đúng file .svg!"
+  },
+  "svgBatchDone": {
+    "message": "Đã tối ưu & lưu $OK$/$TOTAL$ file SVG!",
+    "placeholders": {
+      "ok": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "imageDropLabel": {
+    "message": "Chọn hoặc kéo-thả nhiều ảnh"
+  },
+  "imageDropTitle": {
+    "message": "Nhấn để chọn ảnh hoặc kéo-thả nhiều file"
+  },
+  "imageDropMeta": {
+    "message": "WebP, AVIF, PNG, JPG, GIF • Hỗ trợ hàng loạt"
+  },
+  "exportFormatLabel": {
+    "message": "Định dạng xuất"
+  },
+  "fmtPngSub": {
+    "message": "Giữ nét"
+  },
+  "fmtJpgSub": {
+    "message": "Nền trắng"
+  },
+  "fmtWebpSub": {
+    "message": "Nhẹ nhất"
+  },
+  "processImagesBtn": {
+    "message": "Xử lý & tải ảnh sạch"
+  },
+  "processBatchBtn": {
+    "message": "Xử lý & tải tất cả ($COUNT$ ảnh)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "queueTitle": {
+    "message": "$COUNT$ ảnh trong hàng đợi",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "imageTypeError": {
+    "message": "Vui lòng chọn đúng file ảnh!"
+  },
+  "processingProgress": {
+    "message": "Đang xử lý $CURRENT$/$TOTAL$...",
+    "placeholders": {
+      "current": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "batchDoneMsg": {
+    "message": "Đã lưu $OK$/$TOTAL$ ảnh sạch ($FORMAT$)!",
+    "placeholders": {
+      "ok": { "content": "$1" },
+      "total": { "content": "$2" },
+      "format": { "content": "$3" }
+    }
+  },
+  "loadedFileMsg": {
+    "message": "Đã nạp $NAME$ ($SIZE$)",
+    "placeholders": {
+      "name": { "content": "$1" },
+      "size": { "content": "$2" }
+    }
+  },
+  "engineLocal": {
+    "message": "Nhanh"
+  },
+  "enginePro": {
+    "message": "SVGO"
+  },
+  "engineSharp": {
+    "message": "Sharp"
+  },
+  "ctxSavePng": {
+    "message": "DesignSanitize: Tải ảnh sạch (PNG) theo Project"
+  },
+  "ctxSaveJpg": {
+    "message": "DesignSanitize: Tải ảnh sạch (JPG) theo Project"
+  },
+  "ctxSaveWebp": {
+    "message": "DesignSanitize: Tải ảnh sạch (WebP) theo Project"
+  },
+  "welcomeTitle": {
+    "message": "Chào mừng đến với DesignSanitize"
+  },
+  "welcomeBadge": {
+    "message": "Đã cài đặt • 100% riêng tư trên máy"
+  },
+  "welcomeSubtitle": {
+    "message": "Chuyển WebP/AVIF sang PNG, JPG, WebP sạch, resize 1 chạm, xóa EXIF ẩn và tối ưu SVG — xử lý ngay trong trình duyệt."
+  },
+  "welcomeStep1Title": {
+    "message": "1. Ghim lên thanh công cụ"
+  },
+  "welcomeStep1Desc": {
+    "message": "Bấm biểu tượng mảnh ghép ở góc trên trình duyệt và ghim DesignSanitize để mở nhanh công cụ SVG, nén hàng loạt và resize."
+  },
+  "welcomeStep2Title": {
+    "message": "2. Chuột phải vào ảnh bất kỳ"
+  },
+  "welcomeStep2Desc": {
+    "message": "Chuột phải vào ảnh trên web và chọn PNG, JPG hoặc WebP. Ảnh được mã hóa sạch, xóa EXIF và tự xếp vào Downloads/DesignSanitize/<project>/."
+  },
+  "welcomeStep3Title": {
+    "message": "3. Xử lý hàng loạt & làm sạch SVG"
+  },
+  "welcomeStep3Desc": {
+    "message": "Mở popup để kéo-thả nhiều ảnh hoặc file .svg cùng lúc, chỉnh chất lượng nén JPG/WebP (60%–100%) và chọn chiều rộng (1920, 1200, 800, 512 px)."
+  },
+  "welcomeTryTitle": {
+    "message": "Thử ngay tại đây!"
+  },
+  "welcomeTryDesc": {
+    "message": "Chuột phải vào ảnh mẫu bên phải và chọn DesignSanitize để tải thử ảnh sạch đầu tiên của bạn."
+  },
+  "welcomePrivacyNote": {
+    "message": "Không cần tài khoản. Không tải ảnh lên server. Không theo dõi người dùng."
+  }
+}

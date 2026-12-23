@@ -1,0 +1,121 @@
+name: Extension Check & Release ZIP
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension-release.yml"
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate manifest, JS syntax, and i18n parity
+        id: check
+        run: |
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
+          const { execFileSync } = require("child_process");
+
+          const extDir = "extension";
+          const manifest = JSON.parse(fs.readFileSync(path.join(extDir, "manifest.json"), "utf8"));
+          if (!manifest.version || manifest.default_locale !== "en") {
+            throw new Error("manifest.json missing version or default_locale=en");
+          }
+
+          // Check all JS syntax
+          const walk = (dir) =>
+            fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+              const full = path.join(dir, entry.name);
+              return entry.isDirectory() ? walk(full) : [full];
+            });
+          const jsFiles = walk(extDir).filter((f) => f.endsWith(".js"));
+          for (const file of jsFiles) {
+            execFileSync(process.execPath, ["--check", file], { stdio: "inherit" });
+          }
+
+          // Check locale parity and Store character limits
+          const en = JSON.parse(fs.readFileSync(path.join(extDir, "_locales/en/messages.json"), "utf8"));
+          const vi = JSON.parse(fs.readFileSync(path.join(extDir, "_locales/vi/messages.json"), "utf8"));
+          const enKeys = Object.keys(en).sort();
+          const viKeys = Object.keys(vi).sort();
+          const missingInVi = enKeys.filter((k) => !viKeys.includes(k));
+          const missingInEn = viKeys.filter((k) => !enKeys.includes(k));
+          if (missingInVi.length || missingInEn.length) {
+            throw new Error(`Locale mismatch: missingInVi=${missingInVi}, missingInEn=${missingInEn}`);
+          }
+          for (const [lang, dict] of [["en", en], ["vi", vi]]) {
+            if (dict.extName.message.length > 75) {
+              throw new Error(`${lang} extName exceeds 75 chars`);
+            }
+            if (dict.extDesc.message.length > 132) {
+              throw new Error(`${lang} extDesc exceeds 132 chars`);
+            }
+          }
+
+          // Check HTML i18n keys
+          for (const rel of ["popup/popup.html", "welcome/welcome.html"]) {
+            const html = fs.readFileSync(path.join(extDir, rel), "utf8");
+            const refs = [...html.matchAll(/data-i18n(?:-placeholder)?="([^"]+)"/g)].map((m) => m[1]);
+            const missing = refs.filter((k) => !en[k]);
+            if (missing.length) throw new Error(`${rel} missing i18n keys: ${missing}`);
+          }
+
+          // Verify tag matches manifest version when pushing a v* tag
+          const ref = process.env.GITHUB_REF || "";
+          if (ref.startsWith("refs/tags/v")) {
+            const tagVer = ref.replace("refs/tags/v", "");
+            if (tagVer !== manifest.version) {
+              throw new Error(`Tag version (${tagVer}) does not match manifest.json (${manifest.version})`);
+            }
+          }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `version=${manifest.version}\n`);
+          console.log(`All checks passed for DesignSanitize v${manifest.version} (${jsFiles.length} JS files, ${enKeys.length} i18n keys)`);
+          EOF
+
+      - name: Build Store ZIP package
+        id: zip
+        run: |
+          mkdir -p dist
+          ZIP_NAME="designsanitize-v${{ steps.check.outputs.version }}.zip"
+          (
+            cd extension
+            zip -r "../dist/${ZIP_NAME}" . \
+              -x "*.DS_Store" "*Thumbs.db" "*desktop.ini" "*.log" "*.bak" "*.tmp" "*.map" "*.test.js" "*.spec.js"
+          )
+          echo "zip_path=dist/${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          ls -lh "dist/${ZIP_NAME}"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: designsanitize-v${{ steps.check.outputs.version }}
+          path: ${{ steps.zip.outputs.zip_path }}
+
+      - name: Create GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: ${{ steps.zip.outputs.zip_path }}

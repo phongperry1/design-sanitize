@@ -1,0 +1,238 @@
+{
+  "extName": {
+    "message": "DesignSanitize — Image Converter & SVG Cleaner"
+  },
+  "extDesc": {
+    "message": "Convert WebP/AVIF to PNG/JPG/WebP, resize, strip EXIF, batch process, and clean SVG locally — 100% private."
+  },
+  "brandTagline": {
+    "message": "Clean & convert design assets"
+  },
+  "tabSettings": {
+    "message": "Settings"
+  },
+  "tabSvg": {
+    "message": "SVG"
+  },
+  "tabImage": {
+    "message": "Images"
+  },
+  "projectLabel": {
+    "message": "Project folder"
+  },
+  "projectHint": {
+    "message": "Auto subfolder"
+  },
+  "projectPlaceholder": {
+    "message": "e.g. brand-alpha"
+  },
+  "defaultResizeLabel": {
+    "message": "Quick resize (max width)"
+  },
+  "resizeOriginal": {
+    "message": "Original"
+  },
+  "qualityLabel": {
+    "message": "Compression quality"
+  },
+  "qualityHint": {
+    "message": "JPG & WebP"
+  },
+  "featConvert": {
+    "message": "PNG / JPG / WebP"
+  },
+  "featExif": {
+    "message": "Strip EXIF & ICC"
+  },
+  "featSvg": {
+    "message": "Clean & Copy SVG"
+  },
+  "featPrivacy": {
+    "message": "100% Local & Private"
+  },
+  "saveSettingsBtn": {
+    "message": "Save settings"
+  },
+  "savedSettingsMsg": {
+    "message": "Settings saved!"
+  },
+  "svgInputLabel": {
+    "message": "Source SVG code"
+  },
+  "svgPickFiles": {
+    "message": "Pick .svg"
+  },
+  "clearBtn": {
+    "message": "Clear"
+  },
+  "svgPlaceholder": {
+    "message": "Paste <svg>...</svg> or drag & drop one or more .svg files"
+  },
+  "svgCleanBtn": {
+    "message": "Clean & optimize SVG"
+  },
+  "svgBatchCleanBtn": {
+    "message": "Clean & download all ($COUNT$ SVG)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "svgBatchHint": {
+    "message": "$COUNT$ SVG files queued for batch optimization",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "svgResultTitle": {
+    "message": "Clean SVG"
+  },
+  "copyBtn": {
+    "message": "Copy"
+  },
+  "downloadSvgBtn": {
+    "message": "Save .svg"
+  },
+  "svgOutputPlaceholder": {
+    "message": "Optimized SVG will appear here..."
+  },
+  "svgNotProcessed": {
+    "message": "Not processed yet"
+  },
+  "svgEmptyWarn": {
+    "message": "Please paste SVG code or select .svg file(s)"
+  },
+  "svgCleanSuccess": {
+    "message": "SVG cleaned successfully!"
+  },
+  "svgCopied": {
+    "message": "Clean SVG copied to clipboard!"
+  },
+  "svgSaved": {
+    "message": "Clean SVG saved to your project folder!"
+  },
+  "svgDropError": {
+    "message": "Please drop valid .svg files!"
+  },
+  "svgBatchDone": {
+    "message": "Optimized & saved $OK$/$TOTAL$ SVG files!",
+    "placeholders": {
+      "ok": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "imageDropLabel": {
+    "message": "Select or drag & drop images"
+  },
+  "imageDropTitle": {
+    "message": "Click to pick images or drop multiple here"
+  },
+  "imageDropMeta": {
+    "message": "WebP, AVIF, PNG, JPG, GIF • Batch supported"
+  },
+  "exportFormatLabel": {
+    "message": "Export format"
+  },
+  "fmtPngSub": {
+    "message": "Lossless"
+  },
+  "fmtJpgSub": {
+    "message": "White bg"
+  },
+  "fmtWebpSub": {
+    "message": "Smallest"
+  },
+  "processImagesBtn": {
+    "message": "Convert & download clean images"
+  },
+  "processBatchBtn": {
+    "message": "Process & download all ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "queueTitle": {
+    "message": "$COUNT$ file(s) queued",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "imageTypeError": {
+    "message": "Please select valid image files!"
+  },
+  "processingProgress": {
+    "message": "Processing $CURRENT$/$TOTAL$...",
+    "placeholders": {
+      "current": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "batchDoneMsg": {
+    "message": "Saved $OK$/$TOTAL$ clean $FORMAT$ file(s)!",
+    "placeholders": {
+      "ok": { "content": "$1" },
+      "total": { "content": "$2" },
+      "format": { "content": "$3" }
+    }
+  },
+  "loadedFileMsg": {
+    "message": "Loaded $NAME$ ($SIZE$)",
+    "placeholders": {
+      "name": { "content": "$1" },
+      "size": { "content": "$2" }
+    }
+  },
+  "engineLocal": {
+    "message": "Local"
+  },
+  "enginePro": {
+    "message": "SVGO"
+  },
+  "engineSharp": {
+    "message": "Sharp"
+  },
+  "ctxSavePng": {
+    "message": "DesignSanitize: Save clean PNG to Project"
+  },
+  "ctxSaveJpg": {
+    "message": "DesignSanitize: Save clean JPG to Project"
+  },
+  "ctxSaveWebp": {
+    "message": "DesignSanitize: Save clean WebP to Project"
+  },
+  "welcomeTitle": {
+    "message": "Welcome to DesignSanitize"
+  },
+  "welcomeBadge": {
+    "message": "Installed • 100% Local & Private"
+  },
+  "welcomeSubtitle": {
+    "message": "Convert WebP/AVIF to clean PNG, JPG, or WebP, resize in one click, strip hidden EXIF metadata, and optimize SVGs — right inside your browser."
+  },
+  "welcomeStep1Title": {
+    "message": "1. Pin to toolbar"
+  },
+  "welcomeStep1Desc": {
+    "message": "Click the puzzle icon in your browser toolbar and pin DesignSanitize for instant access to SVG cleaning, batch conversion, and resize presets."
+  },
+  "welcomeStep2Title": {
+    "message": "2. Right-click any image"
+  },
+  "welcomeStep2Desc": {
+    "message": "Right-click any image on a webpage and pick PNG, JPG, or WebP. Files are re-encoded cleanly, stripped of EXIF, and sorted into Downloads/DesignSanitize/<project>/."
+  },
+  "welcomeStep3Title": {
+    "message": "3. Batch convert & clean SVG"
+  },
+  "welcomeStep3Desc": {
+    "message": "Open the popup to drag & drop multiple images or .svg files, tune JPG/WebP quality (60%–100%), and apply quick width presets (1920, 1200, 800, 512 px)."
+  },
+  "welcomeTryTitle": {
+    "message": "Try it right now!"
+  },
+  "welcomeTryDesc": {
+    "message": "Right-click the sample artwork on the right and choose DesignSanitize to test your first clean download."
+  },
+  "welcomePrivacyNote": {
+    "message": "Zero accounts. Zero uploads. Zero tracking. Everything runs locally on your device."
+  }
+}

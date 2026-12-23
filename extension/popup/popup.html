@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <title>DesignSanitize</title>
@@ -14,7 +14,7 @@
         </div>
         <div class="brand-text">
           <h1>DesignSanitize</h1>
-          <p>Làm sạch &amp; chuyển đổi tài nguyên</p>
+          <p data-i18n="brandTagline">Clean &amp; convert design assets</p>
         </div>
       </div>
     </header>
@@ -25,14 +25,14 @@
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
-        Cài đặt
+        <span data-i18n="tabSettings">Settings</span>
       </button>
       <button type="button" class="tab-btn" data-tab="svg" role="tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="16 18 22 12 16 6" />
           <polyline points="8 6 2 12 8 18" />
         </svg>
-        SVG
+        <span data-i18n="tabSvg">SVG</span>
       </button>
       <button type="button" class="tab-btn" data-tab="upload" role="tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -40,46 +40,54 @@
           <circle cx="8.5" cy="8.5" r="1.5" />
           <path d="M21 15l-5-5L5 21" />
         </svg>
-        Ảnh
+        <span data-i18n="tabImage">Images</span>
       </button>
     </nav>
 
-    <!-- Tab 1: Cài đặt -->
+    <!-- Tab 1: Settings -->
     <section id="tab-settings" class="tab-panel active">
       <div class="card">
         <div class="field">
           <div class="label-row">
-            <label for="project">Tên dự án</label>
-            <span class="label-hint">Tự tạo thư mục con</span>
+            <label for="project" data-i18n="projectLabel">Project folder</label>
+            <span class="label-hint" data-i18n="projectHint">Auto subfolder</span>
           </div>
           <div class="input-icon-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
             </svg>
-            <input id="project" type="text" placeholder="vd: brand-alpha" />
+            <input id="project" type="text" data-i18n-placeholder="projectPlaceholder" placeholder="e.g. brand-alpha" />
           </div>
         </div>
 
+        <div class="field">
+          <span class="field-label" data-i18n="defaultResizeLabel">Quick resize (max width)</span>
+          <div class="chip-grid" data-resize-group>
+            <button type="button" class="chip-btn active" data-width="0" data-i18n="resizeOriginal">Original</button>
+            <button type="button" class="chip-btn" data-width="1920">1920</button>
+            <button type="button" class="chip-btn" data-width="1200">1200</button>
+            <button type="button" class="chip-btn" data-width="800">800</button>
+            <button type="button" class="chip-btn" data-width="512">512</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="settingsQuality" data-i18n="qualityLabel">Compression quality</label>
+            <span id="settingsQualityVal" class="value-pill">88%</span>
+          </div>
+          <input id="settingsQuality" class="range-slider" type="range" min="60" max="100" step="1" value="88" />
+        </div>
+
         <div id="modeField" class="field hidden">
-          <span class="field-label">Chế độ xử lý</span>
           <div class="mode-grid">
             <button type="button" class="mode-card active" data-mode="local">
-              <span class="mode-card-head">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                </svg>
-                Nhanh
-              </span>
-              <span class="mode-card-desc">Xử lý ngay trên trình duyệt</span>
+              <span class="mode-card-head">Local</span>
+              <span class="mode-card-desc">Browser Canvas</span>
             </button>
             <button type="button" class="mode-card" data-mode="backend">
-              <span class="mode-card-head">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8 5.8 21.3l2.4-7.4L2 9.4h7.6z" />
-                </svg>
-                Nâng cao
-              </span>
-              <span class="mode-card-desc">Tối ưu sâu Sharp + SVGO</span>
+              <span class="mode-card-head">Server</span>
+              <span class="mode-card-desc">Sharp + SVGO</span>
             </button>
           </div>
         </div>
@@ -89,27 +97,27 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            <span>Chuyển WebP / AVIF</span>
+            <span data-i18n="featConvert">PNG / JPG / WebP</span>
           </div>
           <div class="feature-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-            <span>Tự xóa EXIF &amp; ICC</span>
+            <span data-i18n="featExif">Strip EXIF &amp; ICC</span>
           </div>
           <div class="feature-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="16 18 22 12 16 6" />
               <polyline points="8 6 2 12 8 18" />
             </svg>
-            <span>Làm sạch mã SVG</span>
+            <span data-i18n="featSvg">Clean &amp; Copy SVG</span>
           </div>
           <div class="feature-item">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <span>100% riêng tư trên máy</span>
+            <span data-i18n="featPrivacy">100% Local &amp; Private</span>
           </div>
         </div>
       </div>
@@ -120,67 +128,72 @@
           <polyline points="17 21 17 13 7 13 7 21" />
           <polyline points="7 3 7 8 15 8" />
         </svg>
-        Lưu cấu hình
+        <span data-i18n="saveSettingsBtn">Save settings</span>
       </button>
     </section>
 
-    <!-- Tab 2: Làm sạch & Copy SVG -->
+    <!-- Tab 2: SVG Cleaner (Single + Batch) -->
     <section id="tab-svg" class="tab-panel">
       <div class="card svg-input-card" id="svgDropCard">
         <div class="label-row">
-          <label for="svgInput">Mã SVG gốc</label>
+          <label for="svgInput" data-i18n="svgInputLabel">Source SVG code</label>
           <div class="svg-input-actions">
-            <button id="clearSvgBtn" type="button" class="icon-text-btn hidden" title="Xóa nội dung">Xóa</button>
+            <button id="clearSvgBtn" type="button" class="icon-text-btn hidden" data-i18n="clearBtn">Clear</button>
             <button id="pickSvgBtn" type="button" class="link-btn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-              Chọn file .svg
+              <span data-i18n="svgPickFiles">Pick .svg</span>
             </button>
           </div>
-          <input id="svgFileInput" type="file" accept=".svg,image/svg+xml" class="hidden-input" />
+          <input id="svgFileInput" type="file" accept=".svg,image/svg+xml" multiple class="hidden-input" />
         </div>
 
-        <textarea id="svgInput" class="svg-editor" placeholder="Dán mã &lt;svg&gt;...&lt;/svg&gt; hoặc kéo-thả file .svg vào đây"></textarea>
+        <textarea id="svgInput" class="svg-editor" data-i18n-placeholder="svgPlaceholder" placeholder="Paste &lt;svg&gt;...&lt;/svg&gt; or drag &amp; drop one or more .svg files"></textarea>
+
+        <div id="svgBatchBar" class="svg-batch-bar hidden">
+          <span id="svgBatchHintText"></span>
+          <button id="clearSvgBatchBtn" type="button" class="icon-text-btn" data-i18n="clearBtn">Clear</button>
+        </div>
 
         <button id="cleanSvgBtn" type="button" class="btn btn-svg-primary">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z" />
           </svg>
-          Làm sạch &amp; tối ưu SVG
+          <span id="cleanSvgBtnText" data-i18n="svgCleanBtn">Clean &amp; optimize SVG</span>
         </button>
       </div>
 
       <div id="svgResultCard" class="card svg-result-card">
         <div class="svg-result-head">
           <div class="svg-result-title">
-            <span>SVG sạch</span>
+            <span data-i18n="svgResultTitle">Clean SVG</span>
             <span id="svgSavedBadge" class="saved-badge hidden">-0%</span>
           </div>
           <div class="svg-mini-actions">
-            <button id="copySvgBtn" type="button" class="mini-btn" disabled title="Copy mã SVG sạch">
+            <button id="copySvgBtn" type="button" class="mini-btn" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="9" y="9" width="13" height="13" rx="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
               </svg>
-              Copy
+              <span data-i18n="copyBtn">Copy</span>
             </button>
-            <button id="downloadSvgBtn" type="button" class="mini-btn mini-btn-accent" disabled title="Tải file .svg">
+            <button id="downloadSvgBtn" type="button" class="mini-btn mini-btn-accent" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
-              Tải .svg
+              <span data-i18n="downloadSvgBtn">Save .svg</span>
             </button>
           </div>
         </div>
 
         <div class="svg-result-body">
-          <div id="svgPreviewBox" class="svg-preview-box">
-            <img id="svgPreviewImg" class="hidden" alt="Xem trước SVG" />
+          <div class="svg-preview-box">
+            <img id="svgPreviewImg" class="hidden" alt="SVG Preview" />
             <svg id="svgPreviewEmpty" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="3" />
               <path d="M8 15l2.5-3 2 2.2 2.5-3.2L17 15" />
@@ -188,9 +201,9 @@
             </svg>
           </div>
           <div class="svg-output-wrap">
-            <textarea id="svgOutput" readonly placeholder="Mã sau khi tối ưu sẽ hiện ở đây..."></textarea>
-            <div id="svgMetaRow" class="svg-meta-row">
-              <span id="svgSizeText">Chưa xử lý</span>
+            <textarea id="svgOutput" readonly data-i18n-placeholder="svgOutputPlaceholder" placeholder="Optimized SVG will appear here..."></textarea>
+            <div class="svg-meta-row">
+              <span id="svgSizeText" data-i18n="svgNotProcessed">Not processed yet</span>
               <span id="svgEngineText" class="engine-chip hidden"></span>
             </div>
           </div>
@@ -198,11 +211,11 @@
       </div>
     </section>
 
-    <!-- Tab 3: Upload file ảnh trực tiếp -->
+    <!-- Tab 3: Batch Image Converter -->
     <section id="tab-upload" class="tab-panel">
       <div class="card">
         <div class="field">
-          <span class="field-label">Chọn hoặc kéo-thả ảnh</span>
+          <span class="field-label" data-i18n="imageDropLabel">Select or drag &amp; drop images</span>
           <div id="imageDropzone" class="dropzone" tabindex="0">
             <div class="dropzone-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -211,24 +224,54 @@
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
             </div>
-            <img id="imagePreview" class="dropzone-preview" alt="Xem trước ảnh" />
-            <strong id="selectedImageName">Nhấn để chọn ảnh hoặc kéo-thả vào đây</strong>
-            <span id="selectedImageMeta">WebP, AVIF, PNG, JPG, GIF • Tối đa 15MB</span>
+            <strong data-i18n="imageDropTitle">Click to pick images or drop multiple here</strong>
+            <span data-i18n="imageDropMeta">WebP, AVIF, PNG, JPG, GIF • Batch supported</span>
           </div>
-          <input id="imageFileInput" type="file" accept="image/*" class="hidden-input" />
+          <input id="imageFileInput" type="file" accept="image/*" multiple class="hidden-input" />
+
+          <div id="imageQueueWrap" class="queue-wrap hidden">
+            <div class="queue-head">
+              <span id="queueTitleText"></span>
+              <button id="clearImageQueueBtn" type="button" class="icon-text-btn" data-i18n="clearBtn">Clear</button>
+            </div>
+            <div id="imageQueueList" class="queue-list"></div>
+          </div>
         </div>
 
         <div class="field">
-          <span class="field-label">Định dạng xuất</span>
+          <span class="field-label" data-i18n="exportFormatLabel">Export format</span>
           <div class="format-toggle">
             <button type="button" class="format-btn active" data-format="png">
               <strong>PNG</strong>
-              <span>Giữ nét &amp; nền trong suốt</span>
+              <span data-i18n="fmtPngSub">Lossless</span>
             </button>
             <button type="button" class="format-btn" data-format="jpg">
               <strong>JPG</strong>
-              <span>Nhẹ &amp; nền trắng</span>
+              <span data-i18n="fmtJpgSub">White bg</span>
             </button>
+            <button type="button" class="format-btn" data-format="webp">
+              <strong>WebP</strong>
+              <span data-i18n="fmtWebpSub">Smallest</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="uploadQualityField" class="field hidden">
+          <div class="label-row">
+            <label for="uploadQuality" data-i18n="qualityLabel">Compression quality</label>
+            <span id="uploadQualityVal" class="value-pill">88%</span>
+          </div>
+          <input id="uploadQuality" class="range-slider" type="range" min="60" max="100" step="1" value="88" />
+        </div>
+
+        <div class="field">
+          <span class="field-label" data-i18n="defaultResizeLabel">Quick resize (max width)</span>
+          <div class="chip-grid" data-resize-group>
+            <button type="button" class="chip-btn active" data-width="0" data-i18n="resizeOriginal">Original</button>
+            <button type="button" class="chip-btn" data-width="1920">1920</button>
+            <button type="button" class="chip-btn" data-width="1200">1200</button>
+            <button type="button" class="chip-btn" data-width="800">800</button>
+            <button type="button" class="chip-btn" data-width="512">512</button>
           </div>
         </div>
       </div>
@@ -239,7 +282,7 @@
           <polyline points="7 10 12 15 17 10" />
           <line x1="12" y1="15" x2="12" y2="3" />
         </svg>
-        Xử lý &amp; Tải ảnh sạch
+        <span id="processImageBtnText" data-i18n="processImagesBtn">Convert &amp; download clean images</span>
       </button>
 
       <div id="uploadStats" class="stats hidden">
